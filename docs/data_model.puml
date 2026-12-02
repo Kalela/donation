@@ -1,0 +1,77 @@
+@startuml data_model
+
+entity "user" {
+    *id: number <<generated>>
+    *internal_ref: text <<generated>>
+    *email: text
+    status: text <<enum>>
+    topics: text <<list of topic ids>>
+}
+entity "user_roles" {
+    *id: number <<generated>>
+    user_internal_ref: text
+    role_internal_ref: text 
+}
+entity "role" {
+    *id: number <<generated>>
+    *internal_ref: text <<generated>>
+}
+
+entity "donation" {
+    *id: number <<generated>>
+    *internal_ref: text <<generated>>
+    amount: number
+    currency: text
+    status: text <<enum>>
+}
+
+entity "account" {
+    *id: number <<generated>>
+    *internal_ref: text <<generated>>
+    user_internal_ref: text
+    charity_internal_ref: text
+    account_number: text
+    account_holder_name: text
+    account_alias: text
+    currency: text
+}
+
+entity "processing_scheme" {
+    *id: number <<generated>>
+    *internal_ref: text <<generated>>
+    account_internal_ref: text
+    payment_method: text
+}
+
+entity "payment" {
+    *id: number <<generated>>
+    *internal_ref: text <<generated>>
+    donation_internal_ref: text
+    ordering_party_account_internal_ref: text
+    counter_party_account_internal_ref: text
+    amount: number
+    currency: text
+}
+
+entity "charity" {
+    *id: number <<generated>>
+    *internal_ref: text <<generated>>
+    type: text <<enum>>
+}
+
+' --- relationships ---
+
+' A user can have multiple roles, and a role can belong to many users,
+' resolved through the user_roles join table.
+user ||--o{ user_roles : user_internal_ref
+role ||--o{ user_roles : role_internal_ref
+
+' A donation can result in multiple payments (e.g. 50% to charity X, 50% to fund Y).
+donation ||--o{ payment : donation_internal_ref
+
+' A payment's payment method comes from the processing scheme attached to the
+' ordering party account: payment -> account -> processing_scheme (payment_method).
+payment }o--|| account : ordering_party_account_internal_ref
+account ||--o{ processing_scheme : account_internal_ref
+
+@enduml
