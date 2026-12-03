@@ -1,0 +1,33 @@
+import { Entity, PrimaryGeneratedColumn, Column, BaseEntity, OneToOne, JoinColumn, OneToMany, Generated } from "typeorm"
+import { UserRole } from "./user_role";
+import bcrypt from "bcryptjs";
+
+@Entity()
+export class User extends BaseEntity {
+    @PrimaryGeneratedColumn()
+    id: number
+
+    @Column("uuid")
+    @Generated("uuid")
+    internal_ref: string
+
+    @Column({type: "varchar", length: 100})
+    firstName: string
+
+    @Column({type: "varchar", length: 100})
+    lastName: string
+
+    @Column({type: "varchar", length: 100})
+    email: string
+
+    @Column({type: "varchar", length: 255})
+    password: string
+
+    @OneToMany(() => UserRole, (userRole) => userRole.user_internal_ref)
+    @JoinColumn()
+    userRoles: UserRole[]
+
+    async isValidPassword(password: string) {
+        return await bcrypt.compare(password, this.password);
+    };
+}

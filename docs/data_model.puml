@@ -5,16 +5,20 @@ entity "user" {
     *internal_ref: text <<generated>>
     *email: text
     status: text <<enum>>
-    topics: text <<list of topic ids>>
+    firstName: text
+    lastName: text
 }
 entity "user_roles" {
     *id: number <<generated>>
     user_internal_ref: text
     role_internal_ref: text 
+    status: text <<enum>>
 }
 entity "role" {
     *id: number <<generated>>
     *internal_ref: text <<generated>>
+    name: text
+    value: text
 }
 
 entity "donation" {
