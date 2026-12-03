@@ -1,4 +1,3 @@
-import { RegistrationRequest } from "../../../routes/models/registration-request";
 import { Request, Response } from "express";
 import { User } from "../data/user";
 import { Role } from "../data/role";
@@ -6,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { UserRole } from "../data/user_role";
 import ValidationError from "../error/validation-error";
 import PlatformError from "../error/platform-error";
+import { RegistrationRequest } from "../../../routes/auth/models/registration-request";
 
 export class RegistrationService {
     url = '/donor/register'
