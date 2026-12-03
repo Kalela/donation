@@ -19,7 +19,7 @@ export class AccountEditService {
                 this.validateStatus(request.status)
             }
             const account = await this.findAccount(req.params.internal_ref);
-            const updatedAccount = await this.applyChanges(account, request);
+            const updatedAccount = await this.applyChanges(account, request, req.user?.internal_ref ?? null);
 
             return res.status(200).json({
                 message: 'Account updated successfully!',
@@ -81,7 +81,9 @@ export class AccountEditService {
         return account;
     }
 
-    private async applyChanges(account: Account, request: AccountEditRequest): Promise<Account> {
+    private async applyChanges(account: Account, request: AccountEditRequest, actor: string | null): Promise<Account> {
+        account.modified_by = actor;
+
         if (request.account_holder_name !== undefined) {
             account.account_holder_name = request.account_holder_name;
         }
