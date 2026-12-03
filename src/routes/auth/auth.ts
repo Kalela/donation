@@ -1,6 +1,6 @@
 import express, { Router } from "express";
-import { RegistrationService } from "../domain/auth/service/registration-service";
-import { LoginService } from "../domain/auth/service/login-service";
+import { RegistrationService } from "../../domain/auth/service/registration-service";
+import { LoginService } from "../../domain/auth/service/login-service";
 
 const router: Router = express.Router()
 

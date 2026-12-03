@@ -14,7 +14,7 @@ vi.mock("../../src/domain/auth/data/user_role", () => ({
     UserRole: { create: vi.fn(), findBy: vi.fn() },
 }));
 
-import authRouter from "../../src/routes/auth";
+import authRouter from "../../src/routes/auth/auth";
 import { User } from "../../src/domain/auth/data/user";
 import { Role } from "../../src/domain/auth/data/role";
 import { UserRole } from "../../src/domain/auth/data/user_role";
