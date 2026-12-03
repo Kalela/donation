@@ -61,6 +61,7 @@ entity "charity" {
     *id: number <<generated>>
     *internal_ref: text <<generated>>
     type: text <<enum>>
+    name: text
 }
 
 ' --- relationships ---
