@@ -22,10 +22,11 @@ export default class DonationService {
             const orderingAccount = await this.resolveDonorAccount(donorRef, request.accountInternalRef)
             const charityAccounts = await this.resolveCharityAccounts(request.split)
 
-            const donation = await this.createDonationRecord(request)
-            const payments = await this.createPayments(request, donation, orderingAccount, charityAccounts)
+            const donation = await this.createDonationRecord(request, donorRef)
+            const payments = await this.createPayments(request, donation, orderingAccount, charityAccounts, donorRef)
 
             donation.status = DonationStatus.executing
+            donation.modified_by = donorRef
             await donation.save()
 
             return res.status(201).json({
@@ -142,11 +143,13 @@ export default class DonationService {
         return accounts;
     }
 
-    private async createDonationRecord(request: DonationRequest): Promise<Donation> {
+    private async createDonationRecord(request: DonationRequest, actor: string): Promise<Donation> {
         const donation = Donation.create({
             amount: this.toDecimal(request.amount.amount)!.toString(),
             currency: this.currencyCode(request.amount.currency),
             status: DonationStatus.created,
+            created_by: actor,
+            modified_by: actor,
         });
 
         return await donation.save()
@@ -157,6 +160,7 @@ export default class DonationService {
         donation: Donation,
         orderingAccount: Account,
         charityAccounts: Map<string, Account>,
+        actor: string,
     ): Promise<Payment[]> {
         const total = this.toDecimal(request.amount.amount)!;
         const currency = this.currencyCode(request.amount.currency);
@@ -173,6 +177,8 @@ export default class DonationService {
                 counter_party_account_internal_ref: counterPartyAccount.internal_ref,
                 amount: shareAmount.toString(),
                 currency,
+                created_by: actor,
+                modified_by: actor,
             });
 
             payments.push(await payment.save())
