@@ -48,11 +48,11 @@ beforeEach(() => {
     // Sensible happy-path defaults; individual tests override as needed.
     mockedUser.findOneBy.mockResolvedValue(null);
     mockedRole.findOneBy.mockResolvedValue({ internal_ref: "role-donor" });
-    mockedUser.create.mockImplementation((data: any) => ({
-        ...data,
-        internal_ref: "user-1",
-        save: vi.fn().mockResolvedValue(undefined),
-    }));
+    mockedUser.create.mockImplementation((data: any) => {
+        const user: any = { ...data, internal_ref: "user-1" };
+        user.save = vi.fn().mockResolvedValue(user);
+        return user;
+    });
     mockedUserRole.create.mockReturnValue({ save: vi.fn().mockResolvedValue(undefined) });
     mockedUserRole.findBy.mockResolvedValue([]);
     mockedRole.findBy.mockResolvedValue([]);
