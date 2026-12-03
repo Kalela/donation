@@ -145,6 +145,19 @@ transpilation and loads `test/setup.ts`).
 npm test
 ```
 
+The unit/integration suite runs without a database. The auditing system is
+verified separately against a real Postgres, because TypeORM cannot load the
+`.ts` migration files under Vitest's transform. Start the database and run the
+verification script:
+
+```bash
+podman compose up -d db   # or: docker compose up -d db
+npx tsx scripts/verify-audit.ts
+```
+
+It applies the migrations, exercises create/update/delete so the audit history
+tables are populated, and checks stamping and migration reversibility.
+
 ## Project structure
 
 ```

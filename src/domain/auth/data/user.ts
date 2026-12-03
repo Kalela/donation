@@ -1,9 +1,10 @@
-import { Entity, PrimaryGeneratedColumn, Column, BaseEntity, OneToOne, JoinColumn, OneToMany, Generated } from "typeorm"
+import { Entity, PrimaryGeneratedColumn, Column, OneToOne, JoinColumn, OneToMany, Generated } from "typeorm"
+import { AuditableEntity } from "../../common/data/auditable-entity";
 import { UserRole } from "./user_role";
 import bcrypt from "bcryptjs";
 
 @Entity()
-export class User extends BaseEntity {
+export class User extends AuditableEntity {
     @PrimaryGeneratedColumn()
     id: number
 

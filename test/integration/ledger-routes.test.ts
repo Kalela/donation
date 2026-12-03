@@ -236,3 +236,50 @@ describe("PATCH /api/ledger/accounts/:internal_ref", () => {
         expect(res.body.message).toBe("Account does not exist");
     });
 });
+
+function buildAppWithUser(internal_ref: string) {
+    const app = express();
+    app.use(express.urlencoded({ extended: true }));
+    app.use(express.json());
+    app.use((req, _res, next) => {
+        (req as unknown as { user: { internal_ref: string; roles: string[] } }).user = {
+            internal_ref,
+            roles: ["admin"],
+        };
+        next();
+    });
+    app.use("/api/ledger", ledgerRouter);
+    return app;
+}
+
+describe("account auditing stamps", () => {
+    it("stamps created_by and modified_by from the authenticated caller on create", async () => {
+        const authedApp = buildAppWithUser("admin-1");
+
+        await request(authedApp).post("/api/ledger/accounts").send(validAccount);
+
+        const createArg = mockedAccount.create.mock.calls[0][0];
+        expect(createArg.created_by).toBe("admin-1");
+        expect(createArg.modified_by).toBe("admin-1");
+    });
+
+    it("leaves created_by/modified_by null when there is no authenticated caller", async () => {
+        await request(app).post("/api/ledger/accounts").send(validAccount);
+
+        const createArg = mockedAccount.create.mock.calls[0][0];
+        expect(createArg.created_by ?? null).toBeNull();
+        expect(createArg.modified_by ?? null).toBeNull();
+    });
+
+    it("stamps modified_by on edit from the authenticated caller", async () => {
+        const stored = makeStoredAccount();
+        mockedAccount.findOneBy.mockResolvedValue(stored);
+        const authedApp = buildAppWithUser("admin-2");
+
+        await request(authedApp)
+            .patch("/api/ledger/accounts/account-1")
+            .send({ account_alias: "Rainy day fund" });
+
+        expect(stored.modified_by).toBe("admin-2");
+    });
+});
