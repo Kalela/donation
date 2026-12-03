@@ -3,6 +3,7 @@ import "dotenv/config";
 import express, { Application, Request, Response } from "express";
 import authRoutes from "./routes/auth/auth";
 import ledgerRoutes from "./routes/ledger/ledger";
+import donationRoutes from "./routes/donation/donation";
 import dataSource from "./db/datasource";
 
 const app: Application = express();
@@ -33,6 +34,7 @@ app.get('/', (req: Request, res: Response) => {
 
 app.use('/api/auth', authRoutes)
 app.use('/api/ledger', ledgerRoutes)
+app.use('/api/donations', donationRoutes)
 
 // Start the server
 app.listen(port, () => {

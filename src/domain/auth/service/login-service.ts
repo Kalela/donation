@@ -1,4 +1,3 @@
-import { LoginRequest } from "../../../routes/models/login-request";
 import { Request, Response } from "express";
 import { User } from "../data/user";
 import { Role } from "../data/role";
@@ -7,6 +6,7 @@ import { In } from "typeorm";
 import jwt from "jsonwebtoken";
 import ValidationError from "../error/validation-error";
 import PlatformError from "../error/platform-error";
+import { LoginRequest } from "../../../routes/auth/models/login-request";
 
 export class LoginService {
     url = '/login'
