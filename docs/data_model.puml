@@ -50,6 +50,7 @@ entity "processing_scheme" {
 entity "payment" {
     *id: number <<generated>>
     *internal_ref: text <<generated>>
+    external_ref: text
     donation_internal_ref: text
     ordering_party_account_internal_ref: text
     counter_party_account_internal_ref: text
