@@ -39,5 +39,6 @@ A one-off implementation detail local to a single module does not need an ADR.
 |-----|-------|--------|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
 | [0002](0002-camelcase-identifier-naming.md) | camelCase for identifiers and JSON payloads | Accepted |
+| [0004](0004-monetary-amount-column-type.md) | Monetary amounts stored as numeric(23,8) | Proposed |
 
 _Add a row here for every new ADR._
