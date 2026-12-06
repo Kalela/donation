@@ -1,6 +1,6 @@
 # ADR-0004: Monetary amounts stored as numeric(23,8)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-06
 - **Deciders:** Engineering
 
