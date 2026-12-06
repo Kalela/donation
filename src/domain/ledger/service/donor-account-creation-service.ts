@@ -13,12 +13,15 @@ export class DonorAccountCreationService {
     createAccount = async (req: Request, res: Response) => {
         try {
             const request = req.body as DonorAccountCreationRequest;
+            // Ownership is the authenticated donor, never a client-supplied ref:
+            // verifyToken + authorize(account:create) guarantee req.user here.
+            const owner = req.user!.internalRef;
             this.validateFields(request)
             this.validateCurrency(request.currency)
-            await this.validateDonorExistance(request.userInternalRef)
-            await this.validateDonorRole(request.userInternalRef)
+            await this.validateDonorExistance(owner)
+            await this.validateDonorRole(owner)
             await this.validateAccountAvailability(request.accountNumber)
-            const newAccount = await this.saveAccount(request, req.user?.internalRef ?? null);
+            const newAccount = await this.saveAccount(request, owner);
 
             return res.status(201).json({
                 message: 'Account created successfully!',
@@ -43,8 +46,8 @@ export class DonorAccountCreationService {
     }
 
     private validateFields(request: DonorAccountCreationRequest): void {
-        const { userInternalRef, accountNumber, accountHolderName, accountAlias, currency } = request
-        const requiredFields = { userInternalRef, accountNumber, accountHolderName, accountAlias, currency };
+        const { accountNumber, accountHolderName, accountAlias, currency } = request
+        const requiredFields = { accountNumber, accountHolderName, accountAlias, currency };
         const invalidFields = Object.entries(requiredFields)
             .filter(([, value]) => value === undefined || value === null || typeof value !== 'string' || value.trim() === '')
             .map(([field]) => field);
@@ -93,19 +96,19 @@ export class DonorAccountCreationService {
         }
     }
 
-    private async saveAccount(request: DonorAccountCreationRequest, actor: string | null): Promise<Account> {
-        const { userInternalRef, accountNumber, accountHolderName, accountAlias, currency } = request;
+    private async saveAccount(request: DonorAccountCreationRequest, owner: string): Promise<Account> {
+        const { accountNumber, accountHolderName, accountAlias, currency } = request;
 
         const newAccount = await Account.create({
-            userInternalRef,
+            userInternalRef: owner,
             charityInternalRef: null,
             accountNumber,
             accountHolderName,
             accountAlias,
             currency,
             status: AccountStatus.created,
-            createdBy: actor,
-            modifiedBy: actor,
+            createdBy: owner,
+            modifiedBy: owner,
         });
 
         return await newAccount.save()

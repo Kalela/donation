@@ -18,8 +18,10 @@ export class AccountEditService {
             if (request.status !== undefined) {
                 this.validateStatus(request.status)
             }
-            const account = await this.findAccount(req.params.internalRef);
-            const updatedAccount = await this.applyChanges(account, request, req.user?.internalRef ?? null);
+            // The account was loaded and ownership-checked by authorize(account:edit);
+            // req.user is guaranteed by verifyToken.
+            const account = req.resource as Account;
+            const updatedAccount = await this.applyChanges(account, request, req.user!.internalRef);
 
             return res.status(200).json({
                 message: 'Account updated successfully!',
@@ -71,17 +73,7 @@ export class AccountEditService {
         }
     }
 
-    private async findAccount(internalRef: string): Promise<Account> {
-        const account = await Account.findOneBy({ internalRef });
-
-        if (!account) {
-            throw new ValidationError('Account does not exist', 404)
-        }
-
-        return account;
-    }
-
-    private async applyChanges(account: Account, request: AccountEditRequest, actor: string | null): Promise<Account> {
+    private async applyChanges(account: Account, request: AccountEditRequest, actor: string): Promise<Account> {
         account.modifiedBy = actor;
 
         if (request.accountHolderName !== undefined) {
