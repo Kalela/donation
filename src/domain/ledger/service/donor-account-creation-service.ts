@@ -15,19 +15,19 @@ export class DonorAccountCreationService {
             const request = req.body as DonorAccountCreationRequest;
             this.validateFields(request)
             this.validateCurrency(request.currency)
-            await this.validateDonorExistance(request.user_internal_ref)
-            await this.validateDonorRole(request.user_internal_ref)
-            await this.validateAccountAvailability(request.account_number)
-            const newAccount = await this.saveAccount(request, req.user?.internal_ref ?? null);
+            await this.validateDonorExistance(request.userInternalRef)
+            await this.validateDonorRole(request.userInternalRef)
+            await this.validateAccountAvailability(request.accountNumber)
+            const newAccount = await this.saveAccount(request, req.user?.internalRef ?? null);
 
             return res.status(201).json({
                 message: 'Account created successfully!',
                 account: {
-                    internal_ref: newAccount.internal_ref,
-                    user_internal_ref: newAccount.user_internal_ref,
-                    account_number: newAccount.account_number,
-                    account_holder_name: newAccount.account_holder_name,
-                    account_alias: newAccount.account_alias,
+                    internalRef: newAccount.internalRef,
+                    userInternalRef: newAccount.userInternalRef,
+                    accountNumber: newAccount.accountNumber,
+                    accountHolderName: newAccount.accountHolderName,
+                    accountAlias: newAccount.accountAlias,
                     currency: newAccount.currency,
                     status: newAccount.status,
                 },
@@ -43,8 +43,8 @@ export class DonorAccountCreationService {
     }
 
     private validateFields(request: DonorAccountCreationRequest): void {
-        const { user_internal_ref, account_number, account_holder_name, account_alias, currency } = request
-        const requiredFields = { user_internal_ref, account_number, account_holder_name, account_alias, currency };
+        const { userInternalRef, accountNumber, accountHolderName, accountAlias, currency } = request
+        const requiredFields = { userInternalRef, accountNumber, accountHolderName, accountAlias, currency };
         const invalidFields = Object.entries(requiredFields)
             .filter(([, value]) => value === undefined || value === null || typeof value !== 'string' || value.trim() === '')
             .map(([field]) => field);
@@ -61,23 +61,23 @@ export class DonorAccountCreationService {
         }
     }
 
-    private async validateDonorExistance(user_internal_ref: string): Promise<void> {
-        const donor = await User.findOneBy({ internal_ref: user_internal_ref });
+    private async validateDonorExistance(userInternalRef: string): Promise<void> {
+        const donor = await User.findOneBy({ internalRef: userInternalRef });
 
         if (!donor) {
             throw new ValidationError('Donor does not exist', 404)
         }
     }
 
-    private async validateDonorRole(user_internal_ref: string): Promise<void> {
+    private async validateDonorRole(userInternalRef: string): Promise<void> {
         const donorRole = await Role.findOneBy({ value: "donor" });
         if (!donorRole) {
             throw new PlatformError("Donor role not seeded", 500)
         }
 
         const donorGrant = await UserRole.findOneBy({
-            user_internal_ref,
-            role_internal_ref: donorRole.internal_ref,
+            userInternalRef,
+            roleInternalRef: donorRole.internalRef,
             status: "active",
         });
         if (!donorGrant) {
@@ -85,8 +85,8 @@ export class DonorAccountCreationService {
         }
     }
 
-    private async validateAccountAvailability(account_number: string): Promise<void> {
-        const existingAccount = await Account.findOneBy({ account_number });
+    private async validateAccountAvailability(accountNumber: string): Promise<void> {
+        const existingAccount = await Account.findOneBy({ accountNumber });
 
         if (existingAccount) {
             throw new ValidationError('Account already exists', 400)
@@ -94,18 +94,18 @@ export class DonorAccountCreationService {
     }
 
     private async saveAccount(request: DonorAccountCreationRequest, actor: string | null): Promise<Account> {
-        const { user_internal_ref, account_number, account_holder_name, account_alias, currency } = request;
+        const { userInternalRef, accountNumber, accountHolderName, accountAlias, currency } = request;
 
         const newAccount = await Account.create({
-            user_internal_ref,
-            charity_internal_ref: null,
-            account_number,
-            account_holder_name,
-            account_alias,
+            userInternalRef,
+            charityInternalRef: null,
+            accountNumber,
+            accountHolderName,
+            accountAlias,
             currency,
             status: AccountStatus.created,
-            created_by: actor,
-            modified_by: actor,
+            createdBy: actor,
+            modifiedBy: actor,
         });
 
         return await newAccount.save()

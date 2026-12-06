@@ -19,15 +19,15 @@ export class RegistrationService {
             const newUser = await this.saveUser(request);
 
             await UserRole.create({
-                user_internal_ref: newUser.internal_ref,  // only populated after save()
-                role_internal_ref: donorRole.internal_ref,
+                userInternalRef: newUser.internalRef,  // only populated after save()
+                roleInternalRef: donorRole.internalRef,
                 status: "active",
             }).save();
 
             return res.status(201).json({
                 message: 'Registration successful!',
                 user: {
-                    internal_ref: newUser.internal_ref,
+                    internalRef: newUser.internalRef,
                     firstName: newUser.firstName,
                     lastName: newUser.lastName,
                     email: newUser.email,

@@ -6,9 +6,9 @@ export class Charity extends AuditableEntity {
     @PrimaryGeneratedColumn()
     id: number
 
-    @Column("uuid")
+    @Column({type: "uuid", name: "internal_ref"})
     @Generated("uuid")
-    internal_ref: string
+    internalRef: string
 
     @Column({type: "varchar", length: 100})
     name: string

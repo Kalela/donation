@@ -7,9 +7,9 @@ export class Role extends BaseEntity {
     @PrimaryGeneratedColumn()
     id: number
 
-    @Column("uuid")
+    @Column({type: "uuid", name: "internal_ref"})
     @Generated("uuid")
-    internal_ref: string
+    internalRef: string
 
     @Column({type: "varchar", length: 100})
     name: string
@@ -17,6 +17,6 @@ export class Role extends BaseEntity {
     @Column({type: "varchar", length: 100})
     value: string
 
-    @OneToOne(() => UserRole, (userRole) => userRole.role_internal_ref)
+    @OneToOne(() => UserRole, (userRole) => userRole.roleInternalRef)
     userRole: UserRole
 }

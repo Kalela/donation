@@ -41,22 +41,22 @@ function buildApp() {
 const app = buildApp();
 
 const validAccount = {
-    user_internal_ref: "donor-1",
-    account_number: "0000000002",
-    account_holder_name: "Ada Lovelace",
-    account_alias: "Ada's giving account",
+    userInternalRef: "donor-1",
+    accountNumber: "0000000002",
+    accountHolderName: "Ada Lovelace",
+    accountAlias: "Ada's giving account",
     currency: "USD",
 };
 
 beforeEach(() => {
     vi.clearAllMocks();
     // Sensible happy-path defaults; individual tests override as needed.
-    mockedUser.findOneBy.mockResolvedValue({ internal_ref: "donor-1" });
-    mockedRole.findOneBy.mockResolvedValue({ internal_ref: "role-donor" });
+    mockedUser.findOneBy.mockResolvedValue({ internalRef: "donor-1" });
+    mockedRole.findOneBy.mockResolvedValue({ internalRef: "role-donor" });
     mockedUserRole.findOneBy.mockResolvedValue({ status: "active" });
     mockedAccount.findOneBy.mockResolvedValue(null);
     mockedAccount.create.mockImplementation((data: any) => {
-        const account: any = { ...data, internal_ref: "account-1" };
+        const account: any = { ...data, internalRef: "account-1" };
         account.save = vi.fn().mockResolvedValue(account);
         return account;
     });
@@ -69,11 +69,11 @@ describe("POST /api/ledger/accounts", () => {
         expect(res.status).toBe(201);
         expect(res.body.message).toBe("Account created successfully!");
         expect(res.body.account).toMatchObject({
-            internal_ref: "account-1",
-            user_internal_ref: "donor-1",
-            account_number: "0000000002",
-            account_holder_name: "Ada Lovelace",
-            account_alias: "Ada's giving account",
+            internalRef: "account-1",
+            userInternalRef: "donor-1",
+            accountNumber: "0000000002",
+            accountHolderName: "Ada Lovelace",
+            accountAlias: "Ada's giving account",
             currency: "USD",
             status: "created",
         });
@@ -83,15 +83,15 @@ describe("POST /api/ledger/accounts", () => {
 
         // The donor role is resolved and checked using the user's ref.
         expect(mockedUserRole.findOneBy).toHaveBeenCalledWith({
-            user_internal_ref: "donor-1",
-            role_internal_ref: "role-donor",
+            userInternalRef: "donor-1",
+            roleInternalRef: "role-donor",
             status: "active",
         });
 
         // The account is persisted against the donor, not a charity.
         const createArg = mockedAccount.create.mock.calls[0][0];
-        expect(createArg.user_internal_ref).toBe("donor-1");
-        expect(createArg.charity_internal_ref).toBeNull();
+        expect(createArg.userInternalRef).toBe("donor-1");
+        expect(createArg.charityInternalRef).toBeNull();
     });
 
     it("returns 422 and lists the missing required fields", async () => {
@@ -100,10 +100,10 @@ describe("POST /api/ledger/accounts", () => {
             .send({ currency: "USD" });
 
         expect(res.status).toBe(422);
-        expect(res.body.message).toContain("user_internal_ref");
-        expect(res.body.message).toContain("account_number");
-        expect(res.body.message).toContain("account_holder_name");
-        expect(res.body.message).toContain("account_alias");
+        expect(res.body.message).toContain("userInternalRef");
+        expect(res.body.message).toContain("accountNumber");
+        expect(res.body.message).toContain("accountHolderName");
+        expect(res.body.message).toContain("accountAlias");
         expect(mockedUser.findOneBy).not.toHaveBeenCalled();
     });
 
@@ -148,7 +148,7 @@ describe("POST /api/ledger/accounts", () => {
     });
 
     it("returns 400 when an account with the same number already exists", async () => {
-        mockedAccount.findOneBy.mockResolvedValue({ id: 1, account_number: validAccount.account_number });
+        mockedAccount.findOneBy.mockResolvedValue({ id: 1, accountNumber: validAccount.accountNumber });
 
         const res = await request(app).post("/api/ledger/accounts").send(validAccount);
 
@@ -160,11 +160,11 @@ describe("POST /api/ledger/accounts", () => {
 
 function makeStoredAccount(overrides: Record<string, unknown> = {}) {
     const account: any = {
-        internal_ref: "account-1",
-        user_internal_ref: "donor-1",
-        account_number: "0000000002",
-        account_holder_name: "Ada Lovelace",
-        account_alias: "Ada's giving account",
+        internalRef: "account-1",
+        userInternalRef: "donor-1",
+        accountNumber: "0000000002",
+        accountHolderName: "Ada Lovelace",
+        accountAlias: "Ada's giving account",
         currency: "USD",
         status: "created",
         ...overrides,
@@ -174,27 +174,27 @@ function makeStoredAccount(overrides: Record<string, unknown> = {}) {
     return account;
 }
 
-describe("PATCH /api/ledger/accounts/:internal_ref", () => {
+describe("PATCH /api/ledger/accounts/:internalRef", () => {
     it("updates the provided fields and returns 200", async () => {
         const stored = makeStoredAccount();
         mockedAccount.findOneBy.mockResolvedValue(stored);
 
         const res = await request(app)
             .patch("/api/ledger/accounts/account-1")
-            .send({ account_alias: "Rainy day fund", status: "active" });
+            .send({ accountAlias: "Rainy day fund", status: "active" });
 
         expect(res.status).toBe(200);
         expect(res.body.message).toBe("Account updated successfully!");
         expect(res.body.account).toMatchObject({
-            internal_ref: "account-1",
-            account_alias: "Rainy day fund",
+            internalRef: "account-1",
+            accountAlias: "Rainy day fund",
             status: "active",
             // Untouched fields are preserved.
-            account_holder_name: "Ada Lovelace",
+            accountHolderName: "Ada Lovelace",
             currency: "USD",
         });
         expect(stored.save).toHaveBeenCalledOnce();
-        expect(mockedAccount.findOneBy).toHaveBeenCalledWith({ internal_ref: "account-1" });
+        expect(mockedAccount.findOneBy).toHaveBeenCalledWith({ internalRef: "account-1" });
     });
 
     it("returns 422 when no editable field is provided", async () => {
@@ -237,13 +237,13 @@ describe("PATCH /api/ledger/accounts/:internal_ref", () => {
     });
 });
 
-function buildAppWithUser(internal_ref: string) {
+function buildAppWithUser(internalRef: string) {
     const app = express();
     app.use(express.urlencoded({ extended: true }));
     app.use(express.json());
     app.use((req, _res, next) => {
-        (req as unknown as { user: { internal_ref: string; roles: string[] } }).user = {
-            internal_ref,
+        (req as unknown as { user: { internalRef: string; roles: string[] } }).user = {
+            internalRef,
             roles: ["admin"],
         };
         next();
@@ -253,33 +253,33 @@ function buildAppWithUser(internal_ref: string) {
 }
 
 describe("account auditing stamps", () => {
-    it("stamps created_by and modified_by from the authenticated caller on create", async () => {
+    it("stamps createdBy and modifiedBy from the authenticated caller on create", async () => {
         const authedApp = buildAppWithUser("admin-1");
 
         await request(authedApp).post("/api/ledger/accounts").send(validAccount);
 
         const createArg = mockedAccount.create.mock.calls[0][0];
-        expect(createArg.created_by).toBe("admin-1");
-        expect(createArg.modified_by).toBe("admin-1");
+        expect(createArg.createdBy).toBe("admin-1");
+        expect(createArg.modifiedBy).toBe("admin-1");
     });
 
-    it("leaves created_by/modified_by null when there is no authenticated caller", async () => {
+    it("leaves createdBy/modifiedBy null when there is no authenticated caller", async () => {
         await request(app).post("/api/ledger/accounts").send(validAccount);
 
         const createArg = mockedAccount.create.mock.calls[0][0];
-        expect(createArg.created_by ?? null).toBeNull();
-        expect(createArg.modified_by ?? null).toBeNull();
+        expect(createArg.createdBy ?? null).toBeNull();
+        expect(createArg.modifiedBy ?? null).toBeNull();
     });
 
-    it("stamps modified_by on edit from the authenticated caller", async () => {
+    it("stamps modifiedBy on edit from the authenticated caller", async () => {
         const stored = makeStoredAccount();
         mockedAccount.findOneBy.mockResolvedValue(stored);
         const authedApp = buildAppWithUser("admin-2");
 
         await request(authedApp)
             .patch("/api/ledger/accounts/account-1")
-            .send({ account_alias: "Rainy day fund" });
+            .send({ accountAlias: "Rainy day fund" });
 
-        expect(stored.modified_by).toBe("admin-2");
+        expect(stored.modifiedBy).toBe("admin-2");
     });
 });

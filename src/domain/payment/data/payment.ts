@@ -6,21 +6,21 @@ export class Payment extends AuditableEntity {
     @PrimaryGeneratedColumn()
     id: number
 
-    @Column("uuid")
+    @Column({type: "uuid", name: "internal_ref"})
     @Generated("uuid")
-    internal_ref: string
+    internalRef: string
 
-    @Column({ type: "varchar", nullable: true })
-    external_ref: string | null
+    @Column({ type: "varchar", name: "external_ref", nullable: true })
+    externalRef: string | null
 
-    @Column("uuid")
-    donation_internal_ref: string
+    @Column({type: "uuid", name: "donation_internal_ref"})
+    donationInternalRef: string
 
-    @Column("uuid")
-    ordering_party_account_internal_ref: string
+    @Column({type: "uuid", name: "ordering_party_account_internal_ref"})
+    orderingPartyAccountInternalRef: string
 
-    @Column("uuid")
-    counter_party_account_internal_ref: string
+    @Column({type: "uuid", name: "counter_party_account_internal_ref"})
+    counterPartyAccountInternalRef: string
 
     @Column("varchar")
     amount: string

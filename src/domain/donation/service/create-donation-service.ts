@@ -26,19 +26,19 @@ export default class DonationService {
             const payments = await this.createPayments(request, donation, orderingAccount, charityAccounts, donorRef)
 
             donation.status = DonationStatus.executing
-            donation.modified_by = donorRef
+            donation.modifiedBy = donorRef
             await donation.save()
 
             return res.status(201).json({
                 message: 'Donation created successfully!',
                 donation: {
-                    internal_ref: donation.internal_ref,
+                    internalRef: donation.internalRef,
                     amount: donation.amount,
                     currency: donation.currency,
                     status: donation.status,
                     payments: payments.map((payment) => ({
-                        internal_ref: payment.internal_ref,
-                        counter_party_account_internal_ref: payment.counter_party_account_internal_ref,
+                        internalRef: payment.internalRef,
+                        counterPartyAccountInternalRef: payment.counterPartyAccountInternalRef,
                         amount: payment.amount,
                         currency: payment.currency,
                     })),
@@ -55,7 +55,7 @@ export default class DonationService {
     }
 
     private resolveDonorRef(req: Request): string {
-        const donorRef = req.user?.internal_ref;
+        const donorRef = req.user?.internalRef;
         if (!donorRef) {
             throw new ValidationError('Authentication required', 401)
         }
@@ -83,14 +83,14 @@ export default class DonationService {
 
         const invalidShares = request.split.filter((share) =>
             !share
-            || typeof share.charity_internal_ref !== 'string'
-            || share.charity_internal_ref.trim() === ''
+            || typeof share.charityInternalRef !== 'string'
+            || share.charityInternalRef.trim() === ''
             || typeof share.percentage !== 'number'
             || !Number.isFinite(share.percentage)
             || share.percentage <= 0
         );
         if (invalidShares.length > 0) {
-            throw new ValidationError('Each split entry must have a positive percentage and a charity_internal_ref', 422)
+            throw new ValidationError('Each split entry must have a positive percentage and a charityInternalRef', 422)
         }
     }
 
@@ -103,18 +103,18 @@ export default class DonationService {
 
     private async resolveDonorAccount(donorRef: string, accountInternalRef?: string): Promise<Account> {
         if (accountInternalRef) {
-            const account = await Account.findOneBy({ internal_ref: accountInternalRef });
+            const account = await Account.findOneBy({ internalRef: accountInternalRef });
             if (!account) {
                 throw new ValidationError('Account does not exist', 404)
             }
-            if (account.user_internal_ref !== donorRef) {
+            if (account.userInternalRef !== donorRef) {
                 throw new ValidationError('Account does not belong to the donor', 403)
             }
 
             return account;
         }
 
-        const defaultAccount = await Account.findOneBy({ user_internal_ref: donorRef, status: AccountStatus.active });
+        const defaultAccount = await Account.findOneBy({ userInternalRef: donorRef, status: AccountStatus.active });
         if (!defaultAccount) {
             throw new ValidationError('Donor has no default account', 404)
         }
@@ -125,19 +125,19 @@ export default class DonationService {
     private async resolveCharityAccounts(split: CharityDonationShare[]): Promise<Map<string, Account>> {
         const accounts = new Map<string, Account>();
         for (const share of split) {
-            if (accounts.has(share.charity_internal_ref)) {
+            if (accounts.has(share.charityInternalRef)) {
                 continue;
             }
 
             const account = await Account.findOneBy({
-                charity_internal_ref: share.charity_internal_ref,
+                charityInternalRef: share.charityInternalRef,
                 status: AccountStatus.active,
             });
             if (!account) {
-                throw new ValidationError(`Charity ${share.charity_internal_ref} has no default account`, 404)
+                throw new ValidationError(`Charity ${share.charityInternalRef} has no default account`, 404)
             }
 
-            accounts.set(share.charity_internal_ref, account);
+            accounts.set(share.charityInternalRef, account);
         }
 
         return accounts;
@@ -148,8 +148,8 @@ export default class DonationService {
             amount: this.toDecimal(request.amount.amount)!.toString(),
             currency: this.currencyCode(request.amount.currency),
             status: DonationStatus.created,
-            created_by: actor,
-            modified_by: actor,
+            createdBy: actor,
+            modifiedBy: actor,
         });
 
         return await donation.save()
@@ -167,18 +167,18 @@ export default class DonationService {
         const payments: Payment[] = [];
 
         for (const share of request.split) {
-            const counterPartyAccount = charityAccounts.get(share.charity_internal_ref)!;
+            const counterPartyAccount = charityAccounts.get(share.charityInternalRef)!;
             const shareAmount = total.times(share.percentage).dividedBy(100);
 
             const payment = Payment.create({
-                external_ref: donation.internal_ref,
-                donation_internal_ref: donation.internal_ref,
-                ordering_party_account_internal_ref: orderingAccount.internal_ref,
-                counter_party_account_internal_ref: counterPartyAccount.internal_ref,
+                externalRef: donation.internalRef,
+                donationInternalRef: donation.internalRef,
+                orderingPartyAccountInternalRef: orderingAccount.internalRef,
+                counterPartyAccountInternalRef: counterPartyAccount.internalRef,
                 amount: shareAmount.toString(),
                 currency,
-                created_by: actor,
-                modified_by: actor,
+                createdBy: actor,
+                modifiedBy: actor,
             });
 
             payments.push(await payment.save())

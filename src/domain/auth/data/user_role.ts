@@ -7,18 +7,18 @@ export class UserRole extends BaseEntity {
     @PrimaryGeneratedColumn()
     id: number
 
-    @Column("uuid")
-    user_internal_ref: string
+    @Column({type: "uuid", name: "user_internal_ref"})
+    userInternalRef: string
 
-    @Column("uuid")
-    role_internal_ref: string
+    @Column({type: "uuid", name: "role_internal_ref"})
+    roleInternalRef: string
 
     @Column({type: "varchar", length: 20})
     status: string
 
-    @ManyToOne(() => User, (user) => user.internal_ref)
+    @ManyToOne(() => User, (user) => user.internalRef)
     user: User
 
-    @OneToOne(() => Role, (role) => role.internal_ref)
+    @OneToOne(() => Role, (role) => role.internalRef)
     role: Role
 }

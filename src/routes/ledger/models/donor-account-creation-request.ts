@@ -1,8 +1,8 @@
 export interface DonorAccountCreationRequest extends Request {
-    user_internal_ref : string
-    account_number : string
-    account_holder_name : string
-    account_alias : string
+    userInternalRef : string
+    accountNumber : string
+    accountHolderName : string
+    accountAlias : string
     currency : string
 
 }

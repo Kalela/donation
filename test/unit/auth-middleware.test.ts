@@ -38,7 +38,7 @@ describe("verifyToken middleware", () => {
     });
 
     it("populates req.user and calls next() for a valid token", () => {
-        const token = jwt.sign({ internal_ref: "u1", roles: ["donor"] }, SECRET);
+        const token = jwt.sign({ internalRef: "u1", roles: ["donor"] }, SECRET);
         const req = { headers: { authorization: `Bearer ${token}` } } as Request;
         const res = mockRes();
         const next = vi.fn() as unknown as NextFunction;
@@ -47,7 +47,7 @@ describe("verifyToken middleware", () => {
 
         expect(next).toHaveBeenCalledTimes(1);
         expect(res.status).not.toHaveBeenCalled();
-        expect(req.user?.internal_ref).toBe("u1");
+        expect(req.user?.internalRef).toBe("u1");
         expect(req.user?.roles).toContain("donor");
     });
 });

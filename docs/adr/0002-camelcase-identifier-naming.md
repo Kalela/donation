@@ -47,33 +47,34 @@ fails lint/CI rather than relying on review.
   `account_number`, ...) become camelCase, changing the JSON keys clients send
   and receive. This must be coordinated with any API consumers and called out in
   the release notes.
-- **Follow-up refactor required.** The current snake_case models and entities
-  predate this ADR. They are migrated in a dedicated change that: (1) adds the
-  TypeORM `SnakeNamingStrategy` so DB columns are untouched, (2) renames entity
-  properties and request/response model fields to camelCase, and (3) does so
-  TDD-first per the `engineering-standards` skill. Until that lands, the existing
-  files are known, recorded debt — not a counter-example to this ADR.
-- **Enforcement.** Add ESLint with `@typescript-eslint/naming-convention`
-  configured roughly as:
+- **Migration carried out.** The snake_case models and entities that predated
+  this ADR were renamed to camelCase in `refactor/fields-fixup`. DB columns were
+  kept snake_case via explicit `@Column({ name: "snake_case" })` on each renamed
+  entity property (the dependency-free alternative to a global
+  `SnakeNamingStrategy`, chosen given the unusual `typeorm@1.1.3` and the
+  `typeorm-auditing` subscriber). Table names derive from the (unchanged) entity
+  class names, so no `@Entity` or migration change was needed. The audit history
+  entities inherit the parent columns, so they followed automatically.
+- **Enforcement.** The rule lives in `eslint.config.mjs`
+  (`@typescript-eslint/naming-convention`), as finally wired up:
 
   ```jsonc
-  "@typescript-eslint/naming-convention": [
-    "error",
-    { "selector": "default",            "format": ["camelCase"] },
-    { "selector": "variable",           "format": ["camelCase", "UPPER_CASE"] },
-    { "selector": "typeLike",           "format": ["PascalCase"] },
-    { "selector": "enumMember",         "format": ["PascalCase"] },
-    { "selector": "property",           "format": ["camelCase"] },
-    { "selector": "objectLiteralProperty",
-      "format": null,
-      "filter": { "regex": "^[a-z]+(_[a-z]+)+$", "match": false } }
-  ]
+  { "selector": "default",               "format": ["camelCase"], "leadingUnderscore": "allow" },
+  { "selector": "variable",              "format": ["camelCase", "UPPER_CASE"], "leadingUnderscore": "allow" },
+  { "selector": "parameter",             "format": ["camelCase"], "leadingUnderscore": "allow" },
+  { "selector": "import",                "format": ["camelCase", "PascalCase"] },
+  { "selector": "typeLike",              "format": ["PascalCase"] },
+  { "selector": "enumMember",            "format": ["camelCase", "PascalCase"] },
+  { "selector": "property",              "format": ["camelCase"], "leadingUnderscore": "allow" },
+  { "selector": "typeProperty",          "format": ["camelCase"] },
+  { "selector": "objectLiteralProperty", "format": ["camelCase", "PascalCase"] }
   ```
 
-  The exact selectors are finalised when the rule is wired up; the intent is:
-  camelCase properties everywhere, PascalCase types, no snake_case members. A
-  wire-mapping layer, if one is introduced instead of renaming columns, is the
-  only place snake_case keys may appear, and only as string-keyed maps.
+  Notes: PascalCase is allowed for class imports and for object-literal keys that
+  name a type/entity (e.g. repository mock maps); a leading underscore is allowed
+  for framework-mandated fields such as `typeorm-auditing`'s `_modifiedAt`;
+  enum-member names follow the existing lowercase style (valid camelCase). In
+  every case `snake_case` is still rejected, which is the point.
 - **The AI follows this automatically.** The `engineering-standards` skill's ADR
   Compliance step reads this record, so new code is checked against it without
   any change to the skill itself.
