@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import express from "express";
 import request from "supertest";
+import jwt from "jsonwebtoken";
 
 // Mock the TypeORM entities so the route layer can be exercised without a DB.
 vi.mock("../../src/domain/auth/data/user", () => ({
@@ -40,6 +41,14 @@ function buildApp() {
 
 const app = buildApp();
 
+function tokenFor(internalRef: string, roles: string[]) {
+    return jwt.sign({ internalRef, roles }, process.env.JWT_SECRET!, { expiresIn: "1d" });
+}
+
+function adminBearer(internalRef = "admin-1") {
+    return `Bearer ${tokenFor(internalRef, ["admin"])}`;
+}
+
 const validAccount = {
     userInternalRef: "donor-1",
     accountNumber: "0000000002",
@@ -62,9 +71,52 @@ beforeEach(() => {
     });
 });
 
+describe("ledger route authentication and authorization", () => {
+    it("rejects account creation with 401 when no token is provided", async () => {
+        const res = await request(app).post("/api/ledger/accounts").send(validAccount);
+
+        expect(res.status).toBe(401);
+        expect(mockedAccount.create).not.toHaveBeenCalled();
+    });
+
+    it("rejects account edits with 401 when no token is provided", async () => {
+        const res = await request(app)
+            .patch("/api/ledger/accounts/account-1")
+            .send({ accountAlias: "Rainy day fund" });
+
+        expect(res.status).toBe(401);
+        expect(mockedAccount.findOneBy).not.toHaveBeenCalled();
+    });
+
+    it("rejects account creation with 403 for a non-admin caller", async () => {
+        const res = await request(app)
+            .post("/api/ledger/accounts")
+            .set("Authorization", `Bearer ${tokenFor("donor-1", ["donor"])}`)
+            .send(validAccount);
+
+        expect(res.status).toBe(403);
+        expect(res.body.message).toBe("Access denied");
+        expect(mockedAccount.create).not.toHaveBeenCalled();
+    });
+
+    it("rejects account edits with 403 for a non-admin caller", async () => {
+        const res = await request(app)
+            .patch("/api/ledger/accounts/account-1")
+            .set("Authorization", `Bearer ${tokenFor("donor-1", ["donor"])}`)
+            .send({ accountAlias: "Rainy day fund" });
+
+        expect(res.status).toBe(403);
+        expect(res.body.message).toBe("Access denied");
+        expect(mockedAccount.findOneBy).not.toHaveBeenCalled();
+    });
+});
+
 describe("POST /api/ledger/accounts", () => {
     it("creates an account for an existing donor and returns 201", async () => {
-        const res = await request(app).post("/api/ledger/accounts").send(validAccount);
+        const res = await request(app)
+            .post("/api/ledger/accounts")
+            .set("Authorization", adminBearer())
+            .send(validAccount);
 
         expect(res.status).toBe(201);
         expect(res.body.message).toBe("Account created successfully!");
@@ -97,6 +149,7 @@ describe("POST /api/ledger/accounts", () => {
     it("returns 422 and lists the missing required fields", async () => {
         const res = await request(app)
             .post("/api/ledger/accounts")
+            .set("Authorization", adminBearer())
             .send({ currency: "USD" });
 
         expect(res.status).toBe(422);
@@ -110,6 +163,7 @@ describe("POST /api/ledger/accounts", () => {
     it("returns 422 for an invalid currency code", async () => {
         const res = await request(app)
             .post("/api/ledger/accounts")
+            .set("Authorization", adminBearer())
             .send({ ...validAccount, currency: "dollars" });
 
         expect(res.status).toBe(422);
@@ -120,7 +174,10 @@ describe("POST /api/ledger/accounts", () => {
     it("returns 404 when the donor does not exist", async () => {
         mockedUser.findOneBy.mockResolvedValue(null);
 
-        const res = await request(app).post("/api/ledger/accounts").send(validAccount);
+        const res = await request(app)
+            .post("/api/ledger/accounts")
+            .set("Authorization", adminBearer())
+            .send(validAccount);
 
         expect(res.status).toBe(404);
         expect(res.body.message).toBe("Donor does not exist");
@@ -130,7 +187,10 @@ describe("POST /api/ledger/accounts", () => {
     it("returns 403 when the user is not a donor", async () => {
         mockedUserRole.findOneBy.mockResolvedValue(null);
 
-        const res = await request(app).post("/api/ledger/accounts").send(validAccount);
+        const res = await request(app)
+            .post("/api/ledger/accounts")
+            .set("Authorization", adminBearer())
+            .send(validAccount);
 
         expect(res.status).toBe(403);
         expect(res.body.message).toBe("User is not a donor");
@@ -140,7 +200,10 @@ describe("POST /api/ledger/accounts", () => {
     it("returns 500 when the donor role has not been seeded", async () => {
         mockedRole.findOneBy.mockResolvedValue(null);
 
-        const res = await request(app).post("/api/ledger/accounts").send(validAccount);
+        const res = await request(app)
+            .post("/api/ledger/accounts")
+            .set("Authorization", adminBearer())
+            .send(validAccount);
 
         expect(res.status).toBe(500);
         expect(res.body.message).toBe("Donor role not seeded");
@@ -150,7 +213,10 @@ describe("POST /api/ledger/accounts", () => {
     it("returns 400 when an account with the same number already exists", async () => {
         mockedAccount.findOneBy.mockResolvedValue({ id: 1, accountNumber: validAccount.accountNumber });
 
-        const res = await request(app).post("/api/ledger/accounts").send(validAccount);
+        const res = await request(app)
+            .post("/api/ledger/accounts")
+            .set("Authorization", adminBearer())
+            .send(validAccount);
 
         expect(res.status).toBe(400);
         expect(res.body.message).toBe("Account already exists");
@@ -181,6 +247,7 @@ describe("PATCH /api/ledger/accounts/:internalRef", () => {
 
         const res = await request(app)
             .patch("/api/ledger/accounts/account-1")
+            .set("Authorization", adminBearer())
             .send({ accountAlias: "Rainy day fund", status: "active" });
 
         expect(res.status).toBe(200);
@@ -198,7 +265,10 @@ describe("PATCH /api/ledger/accounts/:internalRef", () => {
     });
 
     it("returns 422 when no editable field is provided", async () => {
-        const res = await request(app).patch("/api/ledger/accounts/account-1").send({});
+        const res = await request(app)
+            .patch("/api/ledger/accounts/account-1")
+            .set("Authorization", adminBearer())
+            .send({});
 
         expect(res.status).toBe(422);
         expect(res.body.message).toContain("At least one editable field");
@@ -208,6 +278,7 @@ describe("PATCH /api/ledger/accounts/:internalRef", () => {
     it("returns 422 for an invalid status", async () => {
         const res = await request(app)
             .patch("/api/ledger/accounts/account-1")
+            .set("Authorization", adminBearer())
             .send({ status: "frozen" });
 
         expect(res.status).toBe(422);
@@ -218,6 +289,7 @@ describe("PATCH /api/ledger/accounts/:internalRef", () => {
     it("returns 422 for an invalid currency", async () => {
         const res = await request(app)
             .patch("/api/ledger/accounts/account-1")
+            .set("Authorization", adminBearer())
             .send({ currency: "dollars" });
 
         expect(res.status).toBe(422);
@@ -230,6 +302,7 @@ describe("PATCH /api/ledger/accounts/:internalRef", () => {
 
         const res = await request(app)
             .patch("/api/ledger/accounts/missing-ref")
+            .set("Authorization", adminBearer())
             .send({ status: "suspended" });
 
         expect(res.status).toBe(404);
@@ -237,47 +310,25 @@ describe("PATCH /api/ledger/accounts/:internalRef", () => {
     });
 });
 
-function buildAppWithUser(internalRef: string) {
-    const app = express();
-    app.use(express.urlencoded({ extended: true }));
-    app.use(express.json());
-    app.use((req, _res, next) => {
-        (req as unknown as { user: { internalRef: string; roles: string[] } }).user = {
-            internalRef,
-            roles: ["admin"],
-        };
-        next();
-    });
-    app.use("/api/ledger", ledgerRouter);
-    return app;
-}
-
 describe("account auditing stamps", () => {
     it("stamps createdBy and modifiedBy from the authenticated caller on create", async () => {
-        const authedApp = buildAppWithUser("admin-1");
-
-        await request(authedApp).post("/api/ledger/accounts").send(validAccount);
+        await request(app)
+            .post("/api/ledger/accounts")
+            .set("Authorization", adminBearer("admin-1"))
+            .send(validAccount);
 
         const createArg = mockedAccount.create.mock.calls[0][0];
         expect(createArg.createdBy).toBe("admin-1");
         expect(createArg.modifiedBy).toBe("admin-1");
     });
 
-    it("leaves createdBy/modifiedBy null when there is no authenticated caller", async () => {
-        await request(app).post("/api/ledger/accounts").send(validAccount);
-
-        const createArg = mockedAccount.create.mock.calls[0][0];
-        expect(createArg.createdBy ?? null).toBeNull();
-        expect(createArg.modifiedBy ?? null).toBeNull();
-    });
-
     it("stamps modifiedBy on edit from the authenticated caller", async () => {
         const stored = makeStoredAccount();
         mockedAccount.findOneBy.mockResolvedValue(stored);
-        const authedApp = buildAppWithUser("admin-2");
 
-        await request(authedApp)
+        await request(app)
             .patch("/api/ledger/accounts/account-1")
+            .set("Authorization", adminBearer("admin-2"))
             .send({ accountAlias: "Rainy day fund" });
 
         expect(stored.modifiedBy).toBe("admin-2");
