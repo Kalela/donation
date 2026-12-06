@@ -7,9 +7,9 @@ export class Donation extends AuditableEntity {
     @PrimaryGeneratedColumn()
     id: number
 
-    @Column("uuid")
+    @Column({type: "uuid", name: "internal_ref"})
     @Generated("uuid")
-    internal_ref: string
+    internalRef: string
 
     @Column("varchar")
     amount: string

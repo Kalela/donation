@@ -15,11 +15,15 @@ export default tseslint.config(
         { selector: 'default', format: ['camelCase'], leadingUnderscore: 'allow' },
         { selector: 'variable', format: ['camelCase', 'UPPER_CASE'], leadingUnderscore: 'allow' },
         { selector: 'parameter', format: ['camelCase'], leadingUnderscore: 'allow' },
+        // Default imports of classes are legitimately PascalCase (e.g. DonationService).
+        { selector: 'import', format: ['camelCase', 'PascalCase'] },
         { selector: 'typeLike', format: ['PascalCase'] },
-        { selector: 'enumMember', format: ['PascalCase'] },
-        { selector: 'property', format: ['camelCase'] },
+        { selector: 'enumMember', format: ['camelCase', 'PascalCase'] },
+        // leadingUnderscore for framework-mandated fields (e.g. typeorm-auditing's _modifiedAt).
+        { selector: 'property', format: ['camelCase'], leadingUnderscore: 'allow' },
         { selector: 'typeProperty', format: ['camelCase'] },
-        { selector: 'objectLiteralProperty', format: ['camelCase'] },
+        // PascalCase allowed for keys that name a type/entity (e.g. repository mock maps); snake_case still rejected.
+        { selector: 'objectLiteralProperty', format: ['camelCase', 'PascalCase'] },
       ],
     },
   },

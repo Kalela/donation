@@ -1,4 +1,4 @@
 export interface AuthUser {
-    internal_ref: string;
+    internalRef: string;
     roles: string[];
 }

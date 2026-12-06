@@ -23,7 +23,7 @@ describe("verifyRole middleware", () => {
     });
 
     it("returns 403 when the user has none of the allowed roles", () => {
-        const req = { user: { internal_ref: "u1", roles: ["donor"] } } as Request;
+        const req = { user: { internalRef: "u1", roles: ["donor"] } } as Request;
         const res = mockRes();
         const next = vi.fn() as unknown as NextFunction;
 
@@ -35,7 +35,7 @@ describe("verifyRole middleware", () => {
     });
 
     it("calls next() when the user holds at least one allowed role", () => {
-        const req = { user: { internal_ref: "u1", roles: ["donor", "admin"] } } as Request;
+        const req = { user: { internalRef: "u1", roles: ["donor", "admin"] } } as Request;
         const res = mockRes();
         const next = vi.fn() as unknown as NextFunction;
 

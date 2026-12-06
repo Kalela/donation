@@ -47,9 +47,9 @@ beforeEach(() => {
     vi.clearAllMocks();
     // Sensible happy-path defaults; individual tests override as needed.
     mockedUser.findOneBy.mockResolvedValue(null);
-    mockedRole.findOneBy.mockResolvedValue({ internal_ref: "role-donor" });
+    mockedRole.findOneBy.mockResolvedValue({ internalRef: "role-donor" });
     mockedUser.create.mockImplementation((data: any) => {
-        const user: any = { ...data, internal_ref: "user-1" };
+        const user: any = { ...data, internalRef: "user-1" };
         user.save = vi.fn().mockResolvedValue(user);
         return user;
     });
@@ -65,7 +65,7 @@ describe("POST /api/auth/donor/register", () => {
         expect(res.status).toBe(201);
         expect(res.body.message).toBe("Registration successful!");
         expect(res.body.user).toMatchObject({
-            internal_ref: "user-1",
+            internalRef: "user-1",
             firstName: "Ada",
             lastName: "Lovelace",
             email: "ada@example.com",
@@ -79,8 +79,8 @@ describe("POST /api/auth/donor/register", () => {
 
         // The donor role is linked using the newly saved user's ref.
         expect(mockedUserRole.create).toHaveBeenCalledWith({
-            user_internal_ref: "user-1",
-            role_internal_ref: "role-donor",
+            userInternalRef: "user-1",
+            roleInternalRef: "role-donor",
             status: "active",
         });
     });
@@ -141,7 +141,7 @@ describe("POST /api/auth/login", () => {
 
     it("returns 400 when the password is incorrect", async () => {
         const isValidPassword = vi.fn().mockResolvedValue(false);
-        mockedUser.findOneBy.mockResolvedValue({ internal_ref: "u1", userRoles: [], isValidPassword });
+        mockedUser.findOneBy.mockResolvedValue({ internalRef: "u1", userRoles: [], isValidPassword });
 
         const res = await request(app)
             .post("/api/auth/login")
@@ -154,8 +154,8 @@ describe("POST /api/auth/login", () => {
 
     it("returns 200 and a verifiable JWT for correct credentials", async () => {
         const isValidPassword = vi.fn().mockResolvedValue(true);
-        mockedUser.findOneBy.mockResolvedValue({ internal_ref: "u1", isValidPassword });
-        mockedUserRole.findBy.mockResolvedValue([{ role_internal_ref: "role-donor", status: "active" }]);
+        mockedUser.findOneBy.mockResolvedValue({ internalRef: "u1", isValidPassword });
+        mockedUserRole.findBy.mockResolvedValue([{ roleInternalRef: "role-donor", status: "active" }]);
         mockedRole.findBy.mockResolvedValue([{ value: "donor" }]);
 
         const res = await request(app)
@@ -168,12 +168,12 @@ describe("POST /api/auth/login", () => {
 
         // Only active role grants are resolved into the token.
         expect(mockedUserRole.findBy).toHaveBeenCalledWith({
-            user_internal_ref: "u1",
+            userInternalRef: "u1",
             status: "active",
         });
 
         const decoded = jwt.verify(res.body.token, process.env.JWT_SECRET as string) as any;
-        expect(decoded.internal_ref).toBe("u1");
+        expect(decoded.internalRef).toBe("u1");
         expect(decoded.roles).toEqual(["donor"]);
     });
 });

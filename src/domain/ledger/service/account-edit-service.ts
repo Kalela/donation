@@ -4,10 +4,10 @@ import { Account } from "../data/account";
 import { AccountStatus } from "../data/enums";
 import ValidationError from "../../auth/error/validation-error";
 
-const EDITABLE_FIELDS = ['account_holder_name', 'account_alias', 'currency', 'status'] as const;
+const EDITABLE_FIELDS = ['accountHolderName', 'accountAlias', 'currency', 'status'] as const;
 
 export class AccountEditService {
-    url = '/accounts/:internal_ref'
+    url = '/accounts/:internalRef'
     editAccount = async (req: Request, res: Response) => {
         try {
             const request = req.body as AccountEditRequest;
@@ -18,17 +18,17 @@ export class AccountEditService {
             if (request.status !== undefined) {
                 this.validateStatus(request.status)
             }
-            const account = await this.findAccount(req.params.internal_ref);
-            const updatedAccount = await this.applyChanges(account, request, req.user?.internal_ref ?? null);
+            const account = await this.findAccount(req.params.internalRef);
+            const updatedAccount = await this.applyChanges(account, request, req.user?.internalRef ?? null);
 
             return res.status(200).json({
                 message: 'Account updated successfully!',
                 account: {
-                    internal_ref: updatedAccount.internal_ref,
-                    user_internal_ref: updatedAccount.user_internal_ref,
-                    account_number: updatedAccount.account_number,
-                    account_holder_name: updatedAccount.account_holder_name,
-                    account_alias: updatedAccount.account_alias,
+                    internalRef: updatedAccount.internalRef,
+                    userInternalRef: updatedAccount.userInternalRef,
+                    accountNumber: updatedAccount.accountNumber,
+                    accountHolderName: updatedAccount.accountHolderName,
+                    accountAlias: updatedAccount.accountAlias,
                     currency: updatedAccount.currency,
                     status: updatedAccount.status,
                 },
@@ -71,8 +71,8 @@ export class AccountEditService {
         }
     }
 
-    private async findAccount(internal_ref: string): Promise<Account> {
-        const account = await Account.findOneBy({ internal_ref });
+    private async findAccount(internalRef: string): Promise<Account> {
+        const account = await Account.findOneBy({ internalRef });
 
         if (!account) {
             throw new ValidationError('Account does not exist', 404)
@@ -82,13 +82,13 @@ export class AccountEditService {
     }
 
     private async applyChanges(account: Account, request: AccountEditRequest, actor: string | null): Promise<Account> {
-        account.modified_by = actor;
+        account.modifiedBy = actor;
 
-        if (request.account_holder_name !== undefined) {
-            account.account_holder_name = request.account_holder_name;
+        if (request.accountHolderName !== undefined) {
+            account.accountHolderName = request.accountHolderName;
         }
-        if (request.account_alias !== undefined) {
-            account.account_alias = request.account_alias;
+        if (request.accountAlias !== undefined) {
+            account.accountAlias = request.accountAlias;
         }
         if (request.currency !== undefined) {
             account.currency = request.currency;

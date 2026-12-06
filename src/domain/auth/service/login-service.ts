@@ -61,19 +61,19 @@ export class LoginService {
 
     private async getRoles(user: User): Promise<string[]> {
         const userRoleRows = await UserRole.findBy({
-            user_internal_ref: user.internal_ref,
+            userInternalRef: user.internalRef,
             status: "active",
         });
-        const roleRefs = userRoleRows.map((userRole) => userRole.role_internal_ref);
+        const roleRefs = userRoleRows.map((userRole) => userRole.roleInternalRef);
 
         return roleRefs.length
-            ? (await Role.findBy({ internal_ref: In(roleRefs) })).map((role) => role.value)
+            ? (await Role.findBy({ internalRef: In(roleRefs) })).map((role) => role.value)
             : [];
     }
 
     private generateToken(user: User, roles: string[]): string {
         return jwt.sign(
-            { internal_ref: user.internal_ref, roles },
+            { internalRef: user.internalRef, roles },
             process.env.JWT_SECRET!,
             { expiresIn: '1d' }
         );

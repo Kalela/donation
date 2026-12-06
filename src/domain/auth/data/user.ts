@@ -8,9 +8,9 @@ export class User extends AuditableEntity {
     @PrimaryGeneratedColumn()
     id: number
 
-    @Column("uuid")
+    @Column({type: "uuid", name: "internal_ref"})
     @Generated("uuid")
-    internal_ref: string
+    internalRef: string
 
     @Column({type: "varchar", length: 100})
     firstName: string
@@ -24,7 +24,7 @@ export class User extends AuditableEntity {
     @Column({type: "varchar", length: 255})
     password: string
 
-    @OneToMany(() => UserRole, (userRole) => userRole.user_internal_ref)
+    @OneToMany(() => UserRole, (userRole) => userRole.userInternalRef)
     @JoinColumn()
     userRoles: UserRole[]
 
