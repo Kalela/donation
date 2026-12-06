@@ -38,5 +38,6 @@ A one-off implementation detail local to a single module does not need an ADR.
 | ADR | Title | Status |
 |-----|-------|--------|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
+| [0002](0002-camelcase-identifier-naming.md) | camelCase for identifiers and JSON payloads | Accepted |
 
 _Add a row here for every new ADR._
