@@ -133,6 +133,21 @@ describe("POST /api/donations", () => {
         expect(stored.status).toBe("executing");
     });
 
+    it("stamps created_by and modified_by on the donation and payments from the caller", async () => {
+        await request(app)
+            .post("/api/donations")
+            .set("Authorization", `Bearer ${tokenFor(DONOR_REF)}`)
+            .send(validBody);
+
+        const donation = mockedDonation.create.mock.calls[0][0];
+        expect(donation.created_by).toBe(DONOR_REF);
+        expect(donation.modified_by).toBe(DONOR_REF);
+
+        const payments = mockedPayment.create.mock.calls.map((c) => c[0]);
+        expect(payments.length).toBeGreaterThan(0);
+        expect(payments.every((p) => p.created_by === DONOR_REF && p.modified_by === DONOR_REF)).toBe(true);
+    });
+
     it("uses the supplied account internal ref instead of the default", async () => {
         const res = await request(app)
             .post("/api/donations")

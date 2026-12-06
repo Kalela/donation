@@ -1,7 +1,8 @@
-import { BaseEntity, Column, Entity, Generated, PrimaryGeneratedColumn } from "typeorm"
+import { Column, Entity, Generated, PrimaryGeneratedColumn } from "typeorm"
+import { AuditableEntity } from "../../common/data/auditable-entity"
 
 @Entity()
-export class Charity extends BaseEntity {
+export class Charity extends AuditableEntity {
     @PrimaryGeneratedColumn()
     id: number
 

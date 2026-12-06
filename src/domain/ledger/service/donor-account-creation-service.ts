@@ -18,7 +18,7 @@ export class DonorAccountCreationService {
             await this.validateDonorExistance(request.user_internal_ref)
             await this.validateDonorRole(request.user_internal_ref)
             await this.validateAccountAvailability(request.account_number)
-            const newAccount = await this.saveAccount(request);
+            const newAccount = await this.saveAccount(request, req.user?.internal_ref ?? null);
 
             return res.status(201).json({
                 message: 'Account created successfully!',
@@ -93,7 +93,7 @@ export class DonorAccountCreationService {
         }
     }
 
-    private async saveAccount(request: DonorAccountCreationRequest): Promise<Account> {
+    private async saveAccount(request: DonorAccountCreationRequest, actor: string | null): Promise<Account> {
         const { user_internal_ref, account_number, account_holder_name, account_alias, currency } = request;
 
         const newAccount = await Account.create({
@@ -104,6 +104,8 @@ export class DonorAccountCreationService {
             account_alias,
             currency,
             status: AccountStatus.created,
+            created_by: actor,
+            modified_by: actor,
         });
 
         return await newAccount.save()
