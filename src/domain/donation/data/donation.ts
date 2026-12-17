@@ -11,7 +11,9 @@ export class Donation extends AuditableEntity {
     @Generated("uuid")
     internalRef: string
 
-    @Column("varchar")
+    // Stored as numeric(23,8) for exact monetary arithmetic; typed as string because
+    // the pg driver returns numeric columns as strings to avoid float precision loss.
+    @Column({ type: "numeric", precision: 23, scale: 8 })
     amount: string
 
     @Column({ type: "varchar", length: 3 })

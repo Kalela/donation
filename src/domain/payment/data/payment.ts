@@ -22,7 +22,9 @@ export class Payment extends AuditableEntity {
     @Column({type: "uuid", name: "counter_party_account_internal_ref"})
     counterPartyAccountInternalRef: string
 
-    @Column("varchar")
+    // Stored as numeric(23,8) for exact monetary arithmetic; typed as string because
+    // the pg driver returns numeric columns as strings to avoid float precision loss.
+    @Column({ type: "numeric", precision: 23, scale: 8 })
     amount: string
 
     @Column({ type: "varchar", length: 3 })
